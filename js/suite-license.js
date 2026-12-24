@@ -1,19 +1,23 @@
 /* Shared License Manager & Gate UI for GRoD Suite (frontend-only mode).
  *
- * - Keeps the active license key strictly in JS memory for the session
- *   (never written to localStorage or sessionStorage).
+ * - Persists the validated license key and metadata in localStorage so users
+ *   do not have to re-enter it on every page load or module switch.
  * - Verifies license key, expiry date, and module access (`grod`, `gsdyno`, or both)
  *   against the Cloudflare Worker API (`POST /api/license/verify`).
+ * - Silently re-verifies any saved key in the background on startup and only
+ *   clears it if the server explicitly rejects it as invalid or expired.
  * - Builds modal DOM with safe element APIs (no innerHTML interpolation).
  */
 (function (root) {
   'use strict';
 
+  const STORAGE_KEY = 'grod_suite_license_v1';
   const getApiBase = () => String(root.SUITE_API_BASE || 'https://grod-suite-api.gamal-salama86.workers.dev').replace(/\/+$/, '');
 
   let activeKey = null;
   let activeInfo = null; // { label, modules, expiresAt, daysRemaining }
   let pendingWaiters = [];
+  let listeners = [];
   let modalEl = null;
   let badgeEl = null;
   let currentRequiredModule = null;
@@ -27,6 +31,60 @@
     return mods
       .map((m) => (m === 'grod' ? 'GRoD 2.0' : m === 'gsdyno' ? 'GSDyno' : m))
       .join(' + ');
+  }
+
+  function isExpiredClientSide(info) {
+    if (!info || !info.expiresAt) return false;
+    const raw = String(info.expiresAt).trim();
+    const ts = /^\d{4}-\d{2}-\d{2}$/.test(raw)
+      ? Date.parse(`${raw}T23:59:59.999Z`)
+      : Date.parse(raw);
+    return Number.isFinite(ts) && Date.now() > ts;
+  }
+
+  function saveToStorage(key, info) {
+    try {
+      if (typeof localStorage === 'undefined') return;
+      if (key && info) {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify({ key, info }));
+      } else {
+        localStorage.removeItem(STORAGE_KEY);
+      }
+    } catch (_) {}
+  }
+
+  function loadFromStorage() {
+    try {
+      if (typeof localStorage === 'undefined') return;
+      const raw = localStorage.getItem(STORAGE_KEY);
+      if (!raw) return;
+      const parsed = JSON.parse(raw);
+      if (!parsed || typeof parsed.key !== 'string' || !parsed.info) return;
+      const key = normalizeKey(parsed.key);
+      if (!key) return;
+      const info = {
+        label: String(parsed.info.label || ''),
+        modules: Array.isArray(parsed.info.modules) ? parsed.info.modules.slice() : [],
+        expiresAt: String(parsed.info.expiresAt || ''),
+        daysRemaining: Number.isFinite(parsed.info.daysRemaining) ? parsed.info.daysRemaining : 0,
+      };
+      if (isExpiredClientSide(info)) {
+        localStorage.removeItem(STORAGE_KEY);
+        return;
+      }
+      activeKey = key;
+      activeInfo = info;
+    } catch (_) {}
+  }
+
+  function notifyChange() {
+    updateBadge();
+    const snapshot = activeInfo ? { ...activeInfo, modules: activeInfo.modules.slice() } : null;
+    listeners.slice().forEach((fn) => {
+      try {
+        fn(snapshot, activeKey);
+      } catch (_) {}
+    });
   }
 
   function injectStyles() {
@@ -50,15 +108,25 @@
       '.sl-msg.err{display:block;background:rgba(242,109,109,.12);border:1px solid rgba(242,109,109,.4);color:#ffb4b4}',
       '.sl-msg.ok{display:block;background:rgba(53,194,110,.12);border:1px solid rgba(53,194,110,.4);color:#9bf0bc}',
       '.sl-meta{margin-top:12px;font-size:12px;color:#8ca0b5;padding:10px 12px;background:#0e1620;border:1px solid #223246;border-radius:10px;display:none}',
-      '.sl-pill{position:fixed;right:14px;bottom:14px;z-index:9990;display:inline-flex;align-items:center;gap:8px;background:#141e2a;color:#e9eff6;border:1px solid #27384d;border-radius:999px;padding:7px 13px;font-size:12px;font-weight:700;cursor:pointer;box-shadow:0 8px 24px rgba(0,0,0,.35);font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}',
-      '.sl-dot{width:8px;height:8px;border-radius:50%;background:#e8a33d}',
+      '.sl-topbar{display:flex;justify-content:flex-end;align-items:center;padding:8px 18px 0;font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}',
+      '.sl-pill{display:inline-flex;align-items:center;gap:7px;background:rgba(20,30,42,.92);color:#e9eff6;border:1px solid #2c4159;border-radius:999px;padding:5px 11px;font-size:11.5px;font-weight:700;line-height:1.2;cursor:pointer;white-space:nowrap;flex-shrink:0;transition:border-color .15s ease,background .15s ease;font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}',
+      '.sl-pill:hover{border-color:#4fb3c9}',
+      'html[data-theme="light"] .sl-pill{background:#f8fafc;color:#0f172a;border-color:#cbd5e1}',
+      'html[data-theme="light"] .sl-pill:hover{border-color:#0284c7}',
+      '.sl-dot{width:8px;height:8px;border-radius:50%;background:#e8a33d;flex:none}',
       '.sl-dot.ok{background:#35c26e}',
+      '@media print{.sl-pill,.sl-topbar{display:none!important}}',
     ].join('');
     document.head.appendChild(style);
   }
 
   function updateBadge() {
-    if (!document.body) return;
+    if (typeof document === 'undefined' || !document.body) return;
+    // Skip floating pill on pages that provide a dedicated inline license card.
+    if (document.getElementById('suiteLicenseCard')) {
+      if (badgeEl) badgeEl.style.display = 'none';
+      return;
+    }
     if (!badgeEl) {
       injectStyles();
       badgeEl = document.createElement('button');
@@ -70,8 +138,17 @@
       badgeEl.appendChild(dot);
       badgeEl.appendChild(txt);
       badgeEl.addEventListener('click', () => openModal(currentRequiredModule));
-      document.body.appendChild(badgeEl);
+      const toolbar = document.querySelector('.toolbar-actions');
+      if (toolbar) {
+        toolbar.insertBefore(badgeEl, toolbar.firstChild);
+      } else {
+        const bar = document.createElement('div');
+        bar.className = 'sl-topbar';
+        bar.appendChild(badgeEl);
+        document.body.insertBefore(bar, document.body.firstChild);
+      }
     }
+    badgeEl.style.display = 'inline-flex';
     const dot = badgeEl.firstChild;
     const txt = badgeEl.lastChild;
     if (activeInfo && activeKey) {
@@ -113,9 +190,11 @@
 
     const input = document.createElement('input');
     input.id = 'slKeyInput';
-    input.type = 'password';
+    input.type = 'text';
     input.className = 'sl-input';
     input.autocomplete = 'off';
+    input.spellcheck = false;
+    input.setAttribute('autocapitalize', 'characters');
     input.placeholder = 'GROD-XXXX-XXXX-XXXX-XXXX';
 
     const meta = document.createElement('div');
@@ -183,7 +262,6 @@
         }
         showMsg('ok', `Unlocked: ${formatModules(info.modules)} (expires ${String(info.expiresAt).slice(0, 10)}).`);
         renderMeta();
-        input.value = '';
         setTimeout(() => {
           backdrop.style.display = 'none';
           const waiters = pendingWaiters.slice();
@@ -207,8 +285,9 @@
     });
     clearBtn.addEventListener('click', () => {
       signOut();
+      input.value = '';
       renderMeta();
-      showMsg('ok', 'License cleared from this session.');
+      showMsg('ok', 'License cleared from this device.');
     });
     closeBtn.addEventListener('click', () => {
       backdrop.style.display = 'none';
@@ -237,8 +316,9 @@
     return backdrop;
   }
 
-  async function verify(rawKey) {
+  async function verify(rawKey, opts) {
     const key = normalizeKey(rawKey);
+    const silent = Boolean(opts && opts.silent);
     const res = await fetch(`${getApiBase()}/api/license/verify`, {
       method: 'POST',
       headers: {
@@ -254,6 +334,9 @@
       throw new Error('Server returned an unexpected response.');
     }
     if (!res.ok || !data.valid) {
+      if (silent && (res.status === 401 || res.status === 403 || data.valid === false)) {
+        signOut();
+      }
       throw new Error(data.message || 'Invalid or expired license key.');
     }
     activeKey = key;
@@ -263,20 +346,25 @@
       expiresAt: data.expiresAt || '',
       daysRemaining: Number.isFinite(data.daysRemaining) ? data.daysRemaining : 0,
     };
-    updateBadge();
+    saveToStorage(activeKey, activeInfo);
+    notifyChange();
     return activeInfo;
   }
 
   function signOut() {
     activeKey = null;
     activeInfo = null;
-    updateBadge();
+    saveToStorage(null, null);
+    notifyChange();
   }
 
   function openModal(requiredModule, message) {
     currentRequiredModule = requiredModule || null;
     const m = ensureModal();
     m._renderMeta();
+    if (activeKey && !m._input.value) {
+      m._input.value = activeKey;
+    }
     if (requiredModule) {
       m._sub.textContent = `Enter a valid license key with ${requiredModule === 'grod' ? 'GRoD 2.0' : 'GSDyno'} access to run calculations.`;
     } else {
@@ -288,7 +376,7 @@
   }
 
   function hasModule(mod) {
-    return Boolean(activeKey && activeInfo && (!mod || activeInfo.modules.includes(mod)));
+    return Boolean(activeKey && activeInfo && !isExpiredClientSide(activeInfo) && (!mod || activeInfo.modules.includes(mod)));
   }
 
   function ensureModule(requiredModule, message) {
@@ -303,6 +391,17 @@
     return activeKey ? { Authorization: `Bearer ${activeKey}` } : {};
   }
 
+  function onChange(fn) {
+    if (typeof fn !== 'function') return () => {};
+    listeners.push(fn);
+    return () => {
+      listeners = listeners.filter((item) => item !== fn);
+    };
+  }
+
+  // Restore any previously activated license immediately so modules don't prompt again.
+  loadFromStorage();
+
   if (typeof document !== 'undefined') {
     if (document.readyState === 'loading') {
       document.addEventListener('DOMContentLoaded', updateBadge);
@@ -311,12 +410,20 @@
     }
   }
 
+  // Silently re-verify saved license in the background without blocking or popping modals.
+  if (activeKey && typeof fetch === 'function') {
+    verify(activeKey, { silent: true }).catch(() => {
+      // Keep cached state on transient network/offline errors.
+    });
+  }
+
   root.SuiteLicense = {
     verify,
     signOut,
     openModal,
     ensureModule,
     hasModule,
+    onChange,
     getAuthHeaders,
     getKey: () => activeKey,
     getInfo: () => (activeInfo ? { ...activeInfo, modules: activeInfo.modules.slice() } : null),

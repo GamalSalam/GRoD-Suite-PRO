@@ -1,7 +1,8 @@
 <!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>GRoD Suite</title>
-<link rel="icon" href="/newIcon/GRod_Suite.ico"><link rel="icon" type="image/png" sizes="192x192" href="/newIcon/pwa-192x192.png"><link rel="apple-touch-icon" sizes="180x180" href="/newIcon/apple-touch-icon.png"><link rel="manifest" href="/manifest.json" crossorigin="use-credentials">
+<link rel="icon" href="newIcon/suite-favicon.ico" sizes="any"><link rel="icon" type="image/png" sizes="192x192" href="newIcon/suite-mark.png">
+<link rel="apple-touch-icon" sizes="180x180" href="newIcon/apple-touch-icon.png"><link rel="manifest" href="manifest.json">
 <meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="GRoD Suite"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><meta name="theme-color" content="#0d141c">
 <style>
 /* GRoD Suite home — same soft-slate / deep teal-steel palette as
@@ -82,6 +83,74 @@ header p{margin:5px 0 0;color:var(--mut);font-size:14.5px;max-width:640px}
 .pills{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
 .pill{display:inline-flex;align-items:center;gap:6px;font-size:12px;font-weight:600;color:var(--mut);background:color-mix(in srgb,var(--card) 82%,transparent);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);border:1px solid var(--line);padding:6px 12px;border-radius:999px}
 .pill b{color:var(--ac)}
+.pill.is-unlocked{border-color:color-mix(in srgb,var(--ok) 45%,var(--line));color:var(--tx)}
+.pill.is-unlocked b{color:var(--ok)}
+.license-card{
+  margin-top:6px;
+  background:linear-gradient(155deg,color-mix(in srgb,var(--card) 90%,transparent),color-mix(in srgb,var(--card2) 86%,transparent));
+  backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);
+  border:1px solid var(--line);border-radius:18px;padding:20px 24px;
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.05),0 10px 28px rgba(2,6,12,.16);
+  animation:suiteFadeUp .55s cubic-bezier(.22,1,.36,1) both;animation-delay:.28s;
+}
+.license-card.is-active{border-color:color-mix(in srgb,var(--ok) 48%,var(--line))}
+.license-mini{
+  margin-top:6px;
+  display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;
+  background:linear-gradient(155deg,color-mix(in srgb,var(--card) 90%,transparent),color-mix(in srgb,var(--card2) 86%,transparent));
+  backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);
+  border:1px solid color-mix(in srgb,var(--ok) 42%,var(--line));
+  border-radius:14px;padding:11px 16px;
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.05),0 6px 18px rgba(2,6,12,.14);
+  animation:suiteFadeUp .35s cubic-bezier(.22,1,.36,1) both;
+}
+.license-mini[hidden],.license-card[hidden]{display:none!important}
+.license-mini-info{display:flex;align-items:center;gap:9px;min-width:0;flex-wrap:wrap;font-size:13px;color:var(--tx)}
+.license-mini-dot{width:9px;height:9px;border-radius:50%;background:var(--ok);box-shadow:0 0 0 3px color-mix(in srgb,var(--ok) 22%,transparent);flex:none}
+.license-mini-label{font-weight:800;color:var(--tx)}
+.license-mini-detail{color:var(--mut);font-size:12.5px}
+.license-mini-btn{
+  cursor:pointer;border:1px solid var(--line);border-radius:9px;
+  padding:6px 12px;font:700 12px/1.2 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
+  background:var(--bg2);color:var(--tx);min-height:34px;white-space:nowrap;
+  transition:border-color .15s ease,color .15s ease;
+}
+.license-mini-btn:hover{border-color:var(--ac);color:var(--ac)}
+.license-hdr{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-bottom:10px}
+.license-hdr-right{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.license-title-wrap{display:flex;align-items:center;gap:10px}
+.license-dot{width:10px;height:10px;border-radius:50%;background:var(--amber);box-shadow:0 0 0 3px color-mix(in srgb,var(--amber) 22%,transparent);flex:none}
+.license-card.is-active .license-dot{background:var(--ok);box-shadow:0 0 0 3px color-mix(in srgb,var(--ok) 22%,transparent)}
+.license-title{margin:0;font-size:17px;font-weight:800;color:var(--tx)}
+.license-status{font-size:11.5px;font-weight:700;padding:3px 10px;border-radius:999px;border:1px solid color-mix(in srgb,var(--amber) 40%,transparent);background:color-mix(in srgb,var(--amber) 14%,transparent);color:var(--amber)}
+.license-card.is-active .license-status{border-color:color-mix(in srgb,var(--ok) 42%,transparent);background:color-mix(in srgb,var(--ok) 14%,transparent);color:var(--ok)}
+.license-sub{margin:0 0 12px;font-size:13px;color:var(--mut)}
+.license-form{display:flex;flex-wrap:wrap;gap:10px;align-items:stretch}
+.license-input{
+  flex:1 1 260px;min-width:0;
+  background:var(--input);color:var(--tx);
+  border:1px solid var(--line);border-radius:10px;
+  padding:11px 14px;font-size:14px;
+  font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;
+  letter-spacing:.6px;outline:none;
+  transition:border-color .15s ease,box-shadow .15s ease;
+}
+.license-input:focus{border-color:var(--ac);box-shadow:0 0 0 3px color-mix(in srgb,var(--ac) 20%,transparent)}
+.license-actions{display:flex;gap:8px;flex-wrap:wrap}
+.license-btn{
+  cursor:pointer;border:1px solid var(--line);border-radius:10px;
+  padding:10px 18px;font:700 13.5px/1.2 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
+  background:var(--card2);color:var(--tx);min-height:42px;
+  transition:border-color .15s ease,background .15s ease,opacity .15s ease;
+}
+.license-btn:hover{border-color:var(--ac)}
+.license-btn-primary{background:var(--ac-strong);border-color:var(--ac);color:#fff}
+.license-btn-primary:hover{filter:brightness(1.08)}
+.license-btn:disabled{opacity:.6;cursor:not-allowed}
+.license-meta{margin-top:12px;font-size:12.5px;color:var(--tx);padding:10px 12px;background:var(--bg2);border:1px solid var(--line);border-radius:10px;display:none}
+.license-msg{margin-top:10px;font-size:12.5px;line-height:1.45;padding:9px 12px;border-radius:9px;display:none}
+.license-msg.err{display:block;background:color-mix(in srgb,var(--bad) 12%,transparent);border:1px solid color-mix(in srgb,var(--bad) 40%,transparent);color:var(--bad)}
+.license-msg.ok{display:block;background:color-mix(in srgb,var(--ok) 12%,transparent);border:1px solid color-mix(in srgb,var(--ok) 40%,transparent);color:var(--ok)}
 main{flex:1;padding:20px 0 12px}
 a{color:var(--ac)}
 .tiles{display:grid;gap:16px;grid-template-columns:repeat(auto-fit,minmax(min(300px,100%),1fr));margin-bottom:10px}
@@ -101,7 +170,7 @@ a{color:var(--ac)}
 .tile:nth-child(3){animation-delay:.24s}
 .tile::before{content:"";position:absolute;inset:0 auto 0 0;width:3px;background:linear-gradient(180deg,var(--ac),var(--ac2));opacity:.75}
 .tile:hover{border-color:var(--ac);transform:translateY(-3px);box-shadow:inset 0 1px 0 rgba(255,255,255,.08),var(--shadow)}
-.tile:focus-visible,.about-links a:focus-visible{outline:2px solid var(--ac);outline-offset:2px}
+.tile:focus-visible,.about-links a:focus-visible,.license-btn:focus-visible{outline:2px solid var(--ac);outline-offset:2px}
 button.tile{cursor:pointer}
 .tico{width:64px;height:64px;border-radius:15px;flex:none;object-fit:cover;box-shadow:0 6px 16px rgba(2,6,12,.28)}
 .tico-scope{display:flex;align-items:center;justify-content:center;background:linear-gradient(135deg,#155e75,#123b5c);color:#bdeef8}
@@ -156,12 +225,13 @@ button.tile{cursor:pointer}
   .tile{flex-direction:row}
   .tile .go{display:none}
 }
-</style></head><body>
-<header><div class="wrap"><div class="hdr"><img class="hico" src="newIcon/GRoD_Suite.jpeg" alt="GRoD Suite"><div><h1>GRoD <span class="h1-ac">Suite</span></h1><p>Licensed engineering suite for sucker-rod pumping design, diagnostics and counterbalance optimization.</p><div class="pills"><span class="pill"><b>Licensed</b> &middot; Cloudflare API</span><span class="pill"><b>Protected</b> &middot; GRoD / GSDyno</span><span class="pill"><b>2</b> engineering apps</span><button type="button" id="suiteInstallBtn" class="suite-install-fab" hidden><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12"/><path d="m7 10 5 5 5-5"/><path d="M5 20h14"/></svg><span>Install App</span></button></div></div></div></div></header>
+</style><link rel="stylesheet" href="css/suite-modern.css">
+</head><body>
+<header><div class="wrap"><div class="hdr"><img class="hico" src="newIcon/suite-mark.png" alt="GRoD Suite"><div><h1>GRoD <span class="h1-ac">Suite</span></h1><p>Licensed engineering suite for sucker-rod pumping design, diagnostics and counterbalance optimization.</p><div class="pills"><span class="pill" id="suiteAccessPill"><b>Protected</b> &middot; GRoD / GSDyno</span><span class="pill"><b>2</b> engineering apps</span><button type="button" id="suiteInstallBtn" class="suite-install-fab" hidden><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12"/><path d="m7 10 5 5 5-5"/><path d="M5 20h14"/></svg><span>Install App</span></button></div></div></div></div></header>
 <main><div class="wrap">
   <div class="tiles">
     <a class="tile" href="grod/"><img class="tico" src="newIcon/GRoD.png" alt=""><div><h2>GRoD <span class="ver">2.0</span></h2><p>Sucker-rod design and simulation: wave equation, API RP 11L, rod loading, gearbox torque, counterbalance, reports.</p></div><span class="go" aria-hidden="true">&rarr;</span></a>
-    <a class="tile" href="gsdyno/"><img class="tico" src="newIcon/GSDyno.jpeg" alt=""><div><h2>GSDyno</h2><p>Diagnose &amp; Balance: dynamometer card analysis, downhole diagnostics and gearbox balance.</p></div><span class="go" aria-hidden="true">&rarr;</span></a>
+    <a class="tile" href="gsdyno/"><img class="tico" src="newIcon/gsdyno-mark.png" alt=""><div><h2>GSDyno</h2><p>Diagnose &amp; Balance: dynamometer card analysis, downhole diagnostics and gearbox balance.</p></div><span class="go" aria-hidden="true">&rarr;</span></a>
     <button class="tile" type="button" id="openEquipmentScopes" title="Open the Equipment Scope Manager (Asset Profiles)">
       <span class="tico tico-scope" aria-hidden="true">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h10"/><path d="M18 7h2"/><circle cx="16" cy="7" r="2"/><path d="M4 17h2"/><path d="M10 17h10"/><circle cx="8" cy="17" r="2"/><path d="M4 12h16"/><circle cx="12" cy="12" r="2"/></svg>
@@ -170,6 +240,38 @@ button.tile{cursor:pointer}
       <span class="go" aria-hidden="true">&rarr;</span>
     </button>
   </div>
+
+  <div class="license-mini" id="suiteLicenseMini" hidden>
+    <div class="license-mini-info">
+      <span class="license-mini-dot" aria-hidden="true"></span>
+      <span class="license-mini-label">License Active</span>
+      <span class="license-mini-detail" id="suiteLicenseMiniDetail"></span>
+    </div>
+    <button type="button" id="suiteLicenseManageBtn" class="license-mini-btn">Show / Update</button>
+  </div>
+
+  <section class="license-card" id="suiteLicenseCard" aria-label="License activation">
+    <div class="license-hdr">
+      <div class="license-title-wrap">
+        <span class="license-dot" aria-hidden="true"></span>
+        <h2 class="license-title">License Activation</h2>
+      </div>
+      <div class="license-hdr-right">
+        <span class="license-status" id="suiteLicenseStatus">Not Active</span>
+        <button type="button" id="suiteLicenseHideBtn" class="license-mini-btn" hidden>Hide</button>
+      </div>
+    </div>
+    <p class="license-sub" id="suiteLicenseSub">Enter your license key once to unlock GRoD and GSDyno on this device without repeated pop-ups.</p>
+    <div class="license-form">
+      <input type="text" id="suiteLicenseInput" class="license-input" placeholder="GROD-XXXX-XXXX-XXXX-XXXX" autocomplete="off" spellcheck="false" autocapitalize="characters" aria-label="License Key" />
+      <div class="license-actions">
+        <button type="button" id="suiteLicenseActivateBtn" class="license-btn license-btn-primary">Activate License</button>
+        <button type="button" id="suiteLicenseSignOutBtn" class="license-btn" hidden>Sign Out</button>
+      </div>
+    </div>
+    <div class="license-meta" id="suiteLicenseMeta"></div>
+    <div class="license-msg" id="suiteLicenseMsg" role="status" aria-live="polite"></div>
+  </section>
 </div></main>
 <footer class="about-wrap"><div class="wrap">
   <section class="about-card" aria-label="About the author">
@@ -194,13 +296,172 @@ button.tile{cursor:pointer}
 <script>
 document.addEventListener('DOMContentLoaded', function () {
   var btn = document.getElementById('openEquipmentScopes');
-  if (!btn) return;
-  btn.addEventListener('click', function () {
-    if (window.HardwareProfilesUI && typeof window.HardwareProfilesUI.openManager === 'function') {
-      window.HardwareProfilesUI.openManager();
+  if (btn) {
+    btn.addEventListener('click', function () {
+      if (window.HardwareProfilesUI && typeof window.HardwareProfilesUI.openManager === 'function') {
+        window.HardwareProfilesUI.openManager();
+      }
+    });
+  }
+
+  var lic = window.SuiteLicense;
+  var accessPill = document.getElementById('suiteAccessPill');
+  var mini = document.getElementById('suiteLicenseMini');
+  var miniDetail = document.getElementById('suiteLicenseMiniDetail');
+  var manageBtn = document.getElementById('suiteLicenseManageBtn');
+  var hideBtn = document.getElementById('suiteLicenseHideBtn');
+  var card = document.getElementById('suiteLicenseCard');
+  var statusEl = document.getElementById('suiteLicenseStatus');
+  var subEl = document.getElementById('suiteLicenseSub');
+  var inputEl = document.getElementById('suiteLicenseInput');
+  var activateBtn = document.getElementById('suiteLicenseActivateBtn');
+  var signOutBtn = document.getElementById('suiteLicenseSignOutBtn');
+  var metaEl = document.getElementById('suiteLicenseMeta');
+  var msgEl = document.getElementById('suiteLicenseMsg');
+  var isExpanded = false;
+
+  function formatModuleLabels(mods) {
+    if (!Array.isArray(mods) || !mods.length) return '';
+    return mods
+      .map(function (m) {
+        return m === 'grod' ? 'GRoD' : m === 'gsdyno' ? 'GSDyno' : m;
+      })
+      .join(' , ');
+  }
+
+  function showMsg(kind, text) {
+    if (!msgEl) return;
+    if (!text) {
+      msgEl.className = 'license-msg';
+      msgEl.textContent = '';
+      return;
     }
-  });
+    msgEl.className = 'license-msg ' + kind;
+    msgEl.textContent = text;
+  }
+
+  function setPillContent(prefix, detail, unlocked) {
+    if (!accessPill) return;
+    accessPill.textContent = '';
+    var b = document.createElement('b');
+    b.textContent = prefix;
+    accessPill.appendChild(b);
+    accessPill.appendChild(document.createTextNode(detail));
+    accessPill.classList.toggle('is-unlocked', Boolean(unlocked));
+  }
+
+  function renderLicenseUI(info, key) {
+    if (info && key) {
+      var modList = formatModuleLabels(info.modules) || 'Suite';
+      var expShort = info.expiresAt ? String(info.expiresAt).slice(0, 10) : '';
+      setPillContent('Unlock :', ' ' + modList, true);
+      if (mini) mini.hidden = isExpanded;
+      if (miniDetail) {
+        miniDetail.textContent = modList + (expShort ? ' \u00b7 exp ' + expShort : '');
+      }
+      if (card) {
+        card.classList.add('is-active');
+        card.hidden = !isExpanded;
+      }
+      if (hideBtn) hideBtn.hidden = false;
+      if (statusEl) statusEl.textContent = 'Active';
+      if (subEl) subEl.textContent = 'Your license is saved on this device. GRoD and GSDyno will open without asking for it again.';
+      if (inputEl && document.activeElement !== inputEl) inputEl.value = key;
+      if (activateBtn) activateBtn.textContent = 'Update Key';
+      if (signOutBtn) signOutBtn.hidden = false;
+      if (metaEl) {
+        var parts = [];
+        if (info.label) parts.push('Account: ' + info.label);
+        parts.push('Modules: ' + modList);
+        if (expShort) {
+          parts.push('Expires: ' + expShort + ' (' + info.daysRemaining + 'd left)');
+        }
+        metaEl.textContent = parts.join('  •  ');
+        metaEl.style.display = 'block';
+      }
+    } else {
+      isExpanded = false;
+      setPillContent('Protected', ' \u00b7 GRoD / GSDyno', false);
+      if (mini) mini.hidden = true;
+      if (card) {
+        card.classList.remove('is-active');
+        card.hidden = false;
+      }
+      if (hideBtn) hideBtn.hidden = true;
+      if (statusEl) statusEl.textContent = 'Not Active';
+      if (subEl) subEl.textContent = 'Enter your license key once to unlock GRoD and GSDyno on this device without repeated pop-ups.';
+      if (activateBtn) activateBtn.textContent = 'Activate License';
+      if (signOutBtn) signOutBtn.hidden = true;
+      if (metaEl) {
+        metaEl.textContent = '';
+        metaEl.style.display = 'none';
+      }
+    }
+  }
+
+  async function handleActivate() {
+    if (!lic || !inputEl) return;
+    var candidate = String(inputEl.value || '').trim().toUpperCase().replace(/\s+/g, '');
+    if (!candidate) {
+      showMsg('err', 'Please enter your license key.');
+      inputEl.focus();
+      return;
+    }
+    activateBtn.disabled = true;
+    activateBtn.textContent = 'Verifying…';
+    showMsg('', '');
+    try {
+      var info = await lic.verify(candidate);
+      isExpanded = false;
+      showMsg('ok', 'Unlocked: ' + (formatModuleLabels(info.modules) || 'Suite') + ' (saved on this device).');
+    } catch (err) {
+      showMsg('err', err && err.message ? err.message : 'Unable to verify license key.');
+    } finally {
+      activateBtn.disabled = false;
+      renderLicenseUI(lic.getInfo(), lic.getKey());
+    }
+  }
+
+  if (manageBtn) {
+    manageBtn.addEventListener('click', function () {
+      isExpanded = true;
+      showMsg('', '');
+      renderLicenseUI(lic && lic.getInfo(), lic && lic.getKey());
+      if (inputEl) inputEl.focus();
+    });
+  }
+  if (hideBtn) {
+    hideBtn.addEventListener('click', function () {
+      isExpanded = false;
+      renderLicenseUI(lic && lic.getInfo(), lic && lic.getKey());
+    });
+  }
+  if (activateBtn) activateBtn.addEventListener('click', handleActivate);
+  if (inputEl) {
+    inputEl.addEventListener('keydown', function (e) {
+      if (e.key === 'Enter') {
+        e.preventDefault();
+        handleActivate();
+      }
+    });
+  }
+  if (signOutBtn) {
+    signOutBtn.addEventListener('click', function () {
+      if (!lic) return;
+      isExpanded = false;
+      lic.signOut();
+      if (inputEl) inputEl.value = '';
+      showMsg('ok', 'License removed from this device.');
+    });
+  }
+
+  if (lic) {
+    renderLicenseUI(lic.getInfo(), lic.getKey());
+    if (typeof lic.onChange === 'function') {
+      lic.onChange(renderLicenseUI);
+    }
+  }
 });
 </script>
-<script defer src="/js/suite-pwa.js"></script>
+<script defer src="js/suite-pwa.js"></script>
 </body></html>

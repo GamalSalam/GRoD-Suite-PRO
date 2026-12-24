@@ -1,0 +1,25 @@
+/* Modern layer: loaded last. Remove its <link> to revert the look. */
+body{font-family:"Segoe UI Variable Text","Segoe UI",system-ui,-apple-system,Roboto,sans-serif}
+:is(button,.btn,.license-btn,.suite-nav-btn,select,input,textarea){border-radius:8px}
+:is(.btn,.license-btn,.suite-nav-btn){font-weight:600;transition:background-color .15s,border-color .15s}
+:is(a,button,input,select,textarea):focus-visible{outline:2px solid var(--accent,#4fb3c9);outline-offset:2px}
+:is(.app-header,.topbar){border-bottom:1px solid var(--border,#27384d);box-shadow:none}
+.brand-icon,.brand-logo,.suite-home-btn img{border-radius:10px}
+*{scrollbar-width:thin}
+
+/* Home page */
+.hdr~*,.hico{animation:none}
+body:has(.tiles){background:var(--bg)}
+body:has(.tiles)::before,body:has(.tiles)::after{display:none}
+body:has(.tiles) header{animation:none;padding:28px 0 20px;border-bottom:1px solid var(--line)}
+body:has(.tiles) h1{font-size:30px;letter-spacing:-.02em}
+body:has(.tiles) h1 .h1-ac{color:inherit}
+body:has(.tiles) main{padding-top:28px}
+.tiles{gap:20px}
+.tiles .tile{flex-direction:column;align-items:flex-start;background:var(--card);border-radius:14px;padding:24px;box-shadow:none;animation:none;backdrop-filter:none}
+.tiles .tile::before{inset:0 0 auto 0;width:auto;height:3px;background:var(--ac);opacity:0;transition:opacity .15s}
+.tiles .tile:is(:hover,:focus-visible){transform:none;box-shadow:var(--shadow)}
+.tiles .tile:is(:hover,:focus-visible)::before{opacity:1}
+.tiles .go{display:none}
+.license-card,.license-mini,.about-card{background:var(--card);box-shadow:none;animation:none;border-radius:14px}
+.about-card::after{display:none}

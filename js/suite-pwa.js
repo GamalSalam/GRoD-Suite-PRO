@@ -2,6 +2,7 @@
 (function () {
   'use strict';
 
+  var swUrl = new URL('../sw.js', document.currentScript.src).href;
   var swState = 'unsupported';
   var deferredPrompt = null;
   var isStandalone =
@@ -34,7 +35,7 @@
       return;
     }
     navigator.serviceWorker
-      .register('/sw.js', { scope: '/' })
+      .register(swUrl)
       .then(function () {
         swState = 'registered';
       })
